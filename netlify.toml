@@ -1,0 +1,13 @@
+[build]
+  publish = "public"
+  edge_functions = "netlify/edge-functions"
+
+[[edge_functions]]
+  function = "portal"
+  path = "/exec"
+
+[[redirects]]
+  from = "/"
+  to = "https://www.sivarsports.com"
+  status = 302
+  force = false
