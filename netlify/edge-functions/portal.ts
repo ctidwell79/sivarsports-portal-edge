@@ -68,28 +68,75 @@ export default async (request: Request, _context: Context) => {
 <meta name="twitter:image" content="${escapeHtml(imageUrl)}">
 
 <!-- Redirect to Apps Script -->
-<meta http-equiv="refresh" content="0;url=${escapeHtml(downstreamUrl)}">
+<meta http-equiv="refresh" content="1;url=${escapeHtml(downstreamUrl)}">
 <link rel="canonical" href="${escapeHtml(canonical)}">
 
+<!-- Preload OG image so the splash logo shows up before the redirect fires -->
+<link rel="preload" as="image" href="/og-image.png" fetchpriority="high">
+
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #1E2D58; color: white; }
-  .splash { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; gap: 16px; }
-  .splash img { width: 96px; height: 96px; border-radius: 16px; }
-  .splash h1 { margin: 0; font-size: 18px; font-weight: 600; opacity: 0.95; }
-  .splash p { margin: 0; font-size: 14px; opacity: 0.7; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #1E2D58;
+    color: white;
+  }
+  .splash {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    gap: 28px;
+    padding: 24px;
+    box-sizing: border-box;
+    text-align: center;
+  }
+  .splash img {
+    width: min(88vw, 540px);
+    height: auto;
+    max-width: 100%;
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+    display: block;
+  }
+  .splash p {
+    margin: 0;
+    font-size: clamp(14px, 3.5vw, 16px);
+    opacity: 0.75;
+    letter-spacing: 0.01em;
+  }
 </style>
 </head>
 <body>
   <div class="splash">
-    <img src="/og-image.png" alt="Sivar Sports Academy" onerror="this.style.display='none'">
-    <h1>${escapeHtml(og.title)}</h1>
+    <img src="/og-image.png" alt="${escapeHtml(og.title)}" onerror="this.style.display='none'">
     <p>${escapeHtml(og.loadingText)}</p>
   </div>
   <script>
-    // JS fallback in case meta-refresh is blocked.
-    setTimeout(function() {
-      window.location.replace(${JSON.stringify(downstreamUrl)});
-    }, 50);
+    // Smart redirect: wait for the splash logo to load (so mobile users see
+    // the brand) but cap the wait so slow connections don't stall.
+    (function() {
+      var dest = ${JSON.stringify(downstreamUrl)};
+      var redirected = false;
+      function go() {
+        if (redirected) return;
+        redirected = true;
+        window.location.replace(dest);
+      }
+      var img = document.querySelector('.splash img');
+      if (img && !img.complete) {
+        img.addEventListener('load', go);
+        img.addEventListener('error', go);
+      } else {
+        // Image already cached/loaded — short delay so splash isn't a flash.
+        setTimeout(go, 120);
+      }
+      // Safety timeout so we never stall if the image never resolves.
+      setTimeout(go, 800);
+    })();
   </script>
 </body>
 </html>`;
